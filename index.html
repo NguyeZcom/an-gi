@@ -340,7 +340,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
         margin-top: -19px;
         padding: 7px 16px 8px;
         border-radius: 999px;
@@ -357,14 +356,6 @@
         box-shadow: 0 8px 18px rgba(120, 60, 40, 0.2),
           inset 0 0 0 2px color-mix(in srgb, var(--dish, #ffb3c6) 55%, #ffffff);
       }
-      .food-card .name::before {
-        content: "";
-        flex: 0 0 auto;
-        width: 9px; height: 9px;
-        border-radius: 50%;
-        background: var(--dish, var(--accent));
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--dish, #ffb3c6) 28%, transparent);
-      }
       .food-card.winner {
         animation: winner-pop 0.65s cubic-bezier(0.2, 1.6, 0.4, 1) both;
         z-index: 2;
@@ -379,7 +370,6 @@
         color: #6b4200;
         box-shadow: 0 10px 22px rgba(224, 138, 0, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.65);
       }
-      .food-card.winner .name::before { background: #fff7e0; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4); }
       @keyframes winner-glow {
         from { box-shadow: 0 0 0 4px var(--gold), 0 0 0 8px rgba(255, 183, 3, 0.3), 0 18px 34px rgba(224, 138, 0, 0.38); }
         to { box-shadow: 0 0 0 5px var(--gold), 0 0 0 13px rgba(255, 183, 3, 0.5), 0 22px 42px rgba(224, 138, 0, 0.52); }
@@ -910,11 +900,9 @@
         .food-card img { border-radius: 24px; }
         .food-card .name {
           font-size: clamp(0.86rem, 4vw, 0.98rem);
-          gap: 6px;
           margin-top: -16px;
           padding: 6px 13px 7px;
         }
-        .food-card .name::before { width: 8px; height: 8px; }
         .result { min-height: 60px; padding: 5px 4px 0; }
         .result .big { font-size: 1.32rem; }
         .result .small { font-size: 0.84rem; margin-top: 1px; line-height: 1.3; }
