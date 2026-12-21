@@ -853,6 +853,13 @@
         border-color: var(--accent);
         color: #fff;
       }
+      .settings .touch-title {
+        margin: 16px 0 0;
+        font-family: "Baloo 2", "Be Vietnam Pro", sans-serif;
+        font-size: 1.12rem;
+        font-weight: 800;
+      }
+      .touch-row button { flex: 1; min-height: 44px; font-size: 1.02rem; }
       .settings .default-btn {
         margin-top: 14px;
         width: 100%;
@@ -1008,7 +1015,7 @@
   <body>
     <div class="bg-stack" id="bgStack" aria-hidden="true"></div>
     <div class="veil" aria-hidden="true"></div>
-    <button class="gear-btn" id="gearBtn" type="button" aria-label="Tùy chỉnh thời gian quay" aria-expanded="false">
+    <button class="gear-btn" id="gearBtn" type="button" aria-label="Tùy chỉnh" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3.2"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -1016,9 +1023,9 @@
     </button>
 
     <div class="settings-backdrop" id="settingsBackdrop"></div>
-    <section class="settings" id="settings" aria-label="Tùy chỉnh thời gian quay" aria-hidden="true">
+    <section class="settings" id="settings" aria-label="Tùy chỉnh" aria-hidden="true">
       <div class="settings-head">
-        <h2>Thời gian quay</h2>
+        <h2>Tùy chỉnh</h2>
         <button class="close-btn" id="settingsClose" type="button" aria-label="Đóng tùy chỉnh">✕</button>
       </div>
       <p class="mode-line" id="modeLine"></p>
@@ -1031,6 +1038,12 @@
       <div class="preset-row" id="presetRow"></div>
       <button class="default-btn" id="defaultBtn" type="button">Mặc định: ngẫu nhiên 3–7 giây</button>
       <p class="last-line" id="lastLine"></p>
+      <h3 class="touch-title">Mốc chạm</h3>
+      <div class="preset-row touch-row" id="touchRow" role="group" aria-label="Chọn mốc chạm">
+        <button type="button" data-touch="1" aria-pressed="false">Chạm 1</button>
+        <button type="button" data-touch="2" aria-pressed="true">Chạm 2</button>
+        <button type="button" data-touch="3" aria-pressed="false">Chạm 3</button>
+      </div>
     </section>
 
     <main>
@@ -1055,7 +1068,7 @@
 
       <section class="board" aria-label="Bảng đếm số lần trúng">
         <div class="board-head">
-          <h2>Món nào trúng đủ 3 lần?</h2>
+          <h2 id="boardTitle">Món nào trúng đủ 2 lần?</h2>
           <span class="total" id="totalSpins">Đã quay 0 lượt</span>
         </div>
         <div class="grid" id="grid"></div>
@@ -1122,6 +1135,7 @@
         var resultSmall = document.getElementById("resultSmall");
         var resultTriple = document.getElementById("resultTriple");
         var grid = document.getElementById("grid");
+        var boardTitleEl = document.getElementById("boardTitle");
         var totalSpinsEl = document.getElementById("totalSpins");
         var confettiBox = document.getElementById("confetti");
 
@@ -1134,6 +1148,7 @@
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         // Thời gian quay: mặc định ngẫu nhiên 3–7 giây; chỉnh tay thì đúng số giây đã chọn
+        var targetHits = 2; // mốc chạm: 1, 2 hoặc 3 — mặc định 2
         var durationMode = "random"; // "random" | "custom"
         var customSeconds = 5;
         var lastDurationMs = null;
@@ -1147,6 +1162,8 @@
           get durationMode() { return durationMode; },
           get customSeconds() { return customSeconds; },
           get lastDurationMs() { return lastDurationMs; },
+          get targetHits() { return targetHits; },
+          setTargetHits: setTargetHits,
           buildStripIds: buildStripIds,
           get scene() { return SCENE_NAMES[currentScene]; },
           get sceneIndex() { return currentScene; },
@@ -1389,24 +1406,31 @@
           cell.style.setProperty("--dish", d.color);
           cell.dataset.dish = d.id;
           cell.innerHTML =
-            '<span class="badge">Đủ 3 lần!</span>' +
+            '<span class="badge">Đủ ' + targetHits + ' lần!</span>' +
             '<img src="' + d.img + '" alt="' + d.name + '">' +
             '<div class="cname">' + d.name + "</div>" +
-            '<div class="dots"><i></i><i></i><i></i></div>' +
-            '<div class="ccount">0/3 lần</div>';
+            '<div class="dots"></div>' +
+            '<div class="ccount">0/' + targetHits + ' lần</div>';
           grid.appendChild(cell);
           cells[d.id] = cell;
         });
 
         function renderCounts(pulseId) {
+          boardTitleEl.textContent = "Món nào trúng đủ " + targetHits + " lần?";
           DISHES.forEach(function (d) {
             var c = counts[d.id];
             var cell = cells[d.id];
-            var dots = cell.querySelectorAll(".dots i");
-            dots.forEach(function (dot, i) { dot.classList.toggle("on", i < Math.min(c, 3)); });
+            var dotsBox = cell.querySelector(".dots");
+            if (dotsBox.children.length !== targetHits) {
+              dotsBox.innerHTML = "";
+              for (var k = 0; k < targetHits; k++) dotsBox.appendChild(document.createElement("i"));
+            }
+            var dots = dotsBox.querySelectorAll("i");
+            dots.forEach(function (dot, i) { dot.classList.toggle("on", i < Math.min(c, targetHits)); });
+            cell.querySelector(".badge").textContent = "Đủ " + targetHits + " lần!";
             cell.querySelector(".ccount").textContent =
-              c >= 3 ? "Đã trúng " + c + " lần" : c + "/3 lần";
-            cell.classList.toggle("done", c >= 3);
+              c >= targetHits ? "Đã trúng " + c + " lần" : c + "/" + targetHits + " lần";
+            cell.classList.toggle("done", c >= targetHits);
           });
           totalSpinsEl.textContent = "Đã quay " + totalSpins + " lượt";
           if (pulseId) {
@@ -1444,6 +1468,8 @@
         var modeLine = document.getElementById("modeLine");
         var defaultBtn = document.getElementById("defaultBtn");
         var presetRow = document.getElementById("presetRow");
+        var touchBtns = Array.prototype.slice.call(
+          document.querySelectorAll("#touchRow button[data-touch]"));
         var lastLine = document.getElementById("lastLine");
         var PRESETS = [3, 5, 10, 20, 30, 60];
         var presetBtns = {};
@@ -1476,6 +1502,11 @@
             presetBtns[sec].classList.toggle(
               "active", durationMode === "custom" && customSeconds === sec);
           });
+          touchBtns.forEach(function (b) {
+            var on = Number(b.dataset.touch) === targetHits;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
           updateLastLine();
         }
         function setCustom(sec) {
@@ -1483,6 +1514,28 @@
           durationMode = "custom";
           renderSettings();
         }
+        // Đổi mốc chạm: bảng đếm cập nhật nổi bật ngay theo số đếm hiện tại
+        function setTargetHits(n) {
+          targetHits = Math.max(1, Math.min(3, Math.round(n) || 2));
+          renderSettings();
+          renderCounts(null);
+          var lastId = window.__angi.lastResult;
+          if (lastId && !spinning) {
+            var c = counts[lastId];
+            if (c === targetHits) {
+              resultTriple.textContent =
+                "★ " + byId[lastId].name + " đã trúng đủ " + targetHits + " lần rồi nè! ★";
+            } else if (c > targetHits) {
+              resultTriple.textContent = byId[lastId].name + " đã trúng " + c + " lần!";
+            } else {
+              resultTriple.textContent = "";
+            }
+          }
+          return targetHits;
+        }
+        touchBtns.forEach(function (b) {
+          b.addEventListener("click", function () { setTargetHits(Number(b.dataset.touch)); });
+        });
         slider.addEventListener("input", function () { setCustom(Number(slider.value)); });
         defaultBtn.addEventListener("click", function () {
           durationMode = "random";
@@ -2057,9 +2110,10 @@
           resultBig.innerHTML = 'Trúng rồi: <span class="dish-name"></span>!';
           resultBig.querySelector(".dish-name").textContent = d.name;
           resultSmall.textContent = d.line;
-          if (counts[winnerId] === 3) {
-            resultTriple.textContent = "★ " + d.name + " đã trúng đủ 3 lần rồi nè! ★";
-          } else if (counts[winnerId] > 3) {
+          if (counts[winnerId] === targetHits) {
+            resultTriple.textContent =
+              "★ " + d.name + " đã trúng đủ " + targetHits + " lần rồi nè! ★";
+          } else if (counts[winnerId] > targetHits) {
             resultTriple.textContent = d.name + " đã trúng " + counts[winnerId] + " lần!";
           }
 
@@ -2076,8 +2130,8 @@
             });
           }
           sparkles();
-          confetti(counts[winnerId] >= 3 ? 90 : 46);
-          jingle(counts[winnerId] >= 3);
+          confetti(counts[winnerId] >= targetHits ? 90 : 46);
+          jingle(counts[winnerId] >= targetHits);
 
           spinBtn.disabled = false;
           spinBtn.textContent = "Quay nữa nào!";
